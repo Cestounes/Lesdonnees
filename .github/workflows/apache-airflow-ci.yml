@@ -23,4 +23,4 @@ jobs:
           push: ${{ github.event_name != 'pull_request' }}
           tags: |
             ghcr.io/${{ env.OWNER_LC }}/lesdonnees:latest
-            ghcr.io/${{ env.OWNER_LC }}/lesdonnees:${{ github.ref_name }}
+            ghcr.io/${{ env.OWNER_LC }}/lesdonnees:${{ env.IMAGE_TAG }}
