@@ -34,3 +34,5 @@ jobs:
           tags: |
             ghcr.io/${{ env.OWNER_LC }}/lesdonnees:latest
             ghcr.io/${{ env.OWNER_LC }}/lesdonnees:${{ github.ref_name }}
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v3
