@@ -57,14 +57,14 @@ class Track:
             length = int(__mongodoc["length"]),
             artists = list(__mongodoc["artists"]),
             album_name = str(__mongodoc["album"]),
-            album_artist = str(__mongodoc["album_artist"]),
+            album_artist = str(__mongodoc["albumArtist"]),
             composer = str(__mongodoc["composer"]),
             date = datetime.fromisoformat(__mongodoc["date"]).year,
             genres = set(__mongodoc["genres"]),
-            track_number = int(__mongodoc["track_number"]),
-            disc_number = int(__mongodoc["disc_number"]),
+            track_number = int(__mongodoc["trackNumber"]),
+            disc_number = int(__mongodoc["discNumber"]),
             comment = str(__mongodoc["comment"]),
-            updated_at = datetime.fromisoformat(__mongodoc["updated_at"]),
+            updated_at = datetime.fromisoformat(__mongodoc["updatedAt"]),
             deleted = bool(__mongodoc["deleted"])
         )
 
