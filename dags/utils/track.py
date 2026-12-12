@@ -3,6 +3,9 @@ from uuid import UUID
 from datetime import datetime, timezone
 from pathlib import Path
 from utils.mongo_connection import MongoConnection
+from pymongo.typings import _DocumentType
+
+TRACKS_COLLECTION = "tracks"
 
 class Track:
     _id: UUID
@@ -44,12 +47,11 @@ class Track:
 
     @classmethod
     def from_mongo(cls, __mongo_connection: MongoConnection, __id: UUID) -> Self:
-        mongodoc = __mongo_connection.get_collection("tracks").find({"_id": __id})
-        _id = mongodoc["_id"]
+        mongodoc = __mongo_connection.get_collection(TRACKS_COLLECTION).find_one({"_id": __id})
         return cls.from_mongo_document(mongodoc)
 
     @classmethod
-    def from_mongo_document(cls, __mongodoc: dict) -> Self:
+    def from_mongo_document(cls, __mongodoc: _DocumentType) -> Self:
         return cls(
             _id = UUID(__mongodoc["_id"]),
             path = Path(__mongodoc["path"]),
