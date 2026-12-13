@@ -3,6 +3,7 @@ from uuid import UUID
 from datetime import datetime, timezone
 from pathlib import Path
 from utils.mongo_connection import MongoConnection
+from utils.play_session import PlaySession, PLAYSESSION_COLLECTION
 from pymongo.typings import _DocumentType
 
 TRACKS_COLLECTION = "tracks"
@@ -84,3 +85,8 @@ class Track:
 
     def apply(self, exclusive: bool = False):
         pass # TODO: apply the changes to the mp3 file
+
+    def fetch_all_play_sessions(self, __mongo_connection: MongoConnection) -> list[PlaySession]:
+        with __mongo_connection.get_collection(TRACKS_COLLECTION).find({"trackId", self._id}) as cursor:
+            _return = [PlaySession.from_mongo_document(doc) for doc in cursor]
+        return _return
