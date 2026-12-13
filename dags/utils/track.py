@@ -17,7 +17,7 @@ class Track:
     album_name: str
     album_artist: str
     composer: str
-    date: int
+    date: int | None
     genres: set[str]
     track_number: int
     disc_number: int
@@ -27,7 +27,7 @@ class Track:
 
     def __init__(
             self, _id: UUID, path: Path, title: str, length: int, artists: list[str], album_name: str,
-            album_artist: str, composer: str, date: int, genres: set[str], track_number: int = 0,
+            album_artist: str, composer: str, date: int | None, genres: set[str], track_number: int = 0,
             disc_number: int = 1, comment: str = "", updated_at: datetime = datetime.now(timezone.utc), deleted: bool = False
     ):
         self._id = _id
@@ -53,22 +53,26 @@ class Track:
 
     @classmethod
     def from_mongo_document(cls, __mongodoc: _DocumentType) -> Self:
+        _date: datetime | None = __mongodoc["date"]
+        _year: int | None = None
+        if _date is not None:
+            _year = _date.year
         return cls(
-            _id = UUID(__mongodoc["_id"]),
+            _id = __mongodoc["_id"],
             path = Path(__mongodoc["path"]),
-            title = str(__mongodoc["title"]),
-            length = int(__mongodoc["length"]),
-            artists = list(__mongodoc["artists"]),
-            album_name = str(__mongodoc["album"]),
-            album_artist = str(__mongodoc["albumArtist"]),
-            composer = str(__mongodoc["composer"]),
-            date = datetime.fromisoformat(__mongodoc["date"]).year,
+            title = __mongodoc["title"],
+            length = __mongodoc["length"],
+            artists = __mongodoc["artists"],
+            album_name = __mongodoc["album"],
+            album_artist = __mongodoc["albumArtist"],
+            composer = __mongodoc["composer"],
+            date = _year,
             genres = set(__mongodoc["genres"]),
-            track_number = int(__mongodoc["trackNumber"]),
-            disc_number = int(__mongodoc["discNumber"]),
-            comment = str(__mongodoc["comment"]),
-            updated_at = datetime.fromisoformat(__mongodoc["updatedAt"]),
-            deleted = bool(__mongodoc["deleted"])
+            track_number = __mongodoc["trackNumber"],
+            disc_number = __mongodoc["discNumber"],
+            comment = __mongodoc["comment"],
+            updated_at = __mongodoc["updatedAt"],
+            deleted = __mongodoc["deleted"]
         )
 
     @classmethod

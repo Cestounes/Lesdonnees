@@ -1,4 +1,8 @@
 import os
+from dotenv import load_dotenv
+
+load_dotenv()
+
 #MONGO
 MONGO_PORT=os.getenv("MONGO_PORT",27017)
 MONGO_DOMAIN=os.getenv("MONGO_DOMAIN","localhost")
