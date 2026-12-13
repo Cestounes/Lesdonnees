@@ -2,12 +2,11 @@ from math import ceil, floor
 from uuid import UUID
 from airflow.sdk import dag, task
 from pymongo.results import BulkWriteResult
-
 from utils import env_loader_util
-from utils.heatmap import Heatmap, HEATMAP_COLLECTION
+from utils.heatmap import Heatmap
 from utils.mongo_connection import MongoConnection
-from utils.play_session import PLAYSESSION_COLLECTION, PlaySession
-from utils.track import TRACKS_COLLECTION, Track
+from utils.play_session import PlaySession
+from utils.track import Track
 
 
 # TODO: schedule the dag
@@ -25,7 +24,7 @@ def compile_heatmaps_dag():
     def get_all_tracks(__connection: MongoConnection) -> dict[UUID, Track]:
         _tracks: dict[UUID, Track] = {}
         with __connection as conn:
-            with conn.get_collection(TRACKS_COLLECTION).find() as ts:
+            with conn.get_collection(Track.COLLECTION).find() as ts:
                 for t in ts:
                     track = Track.from_mongo_document(t)
                     _tracks[track._id] = track
@@ -41,7 +40,7 @@ def compile_heatmaps_dag():
             }
         }
         with __connection as conn:
-            with conn.get_collection(PLAYSESSION_COLLECTION).aggregate([_grouped_query]) as groups:
+            with conn.get_collection(PlaySession.COLLECTION).aggregate([_grouped_query]) as groups:
                 for group in groups:
                     _play_sessions[group["_id"]] = tuple(PlaySession.from_mongo_document(doc) for doc in group["items"])
         return _play_sessions
@@ -77,7 +76,7 @@ def compile_heatmaps_dag():
     def save_heatmaps(__connection: MongoConnection, __heatmaps: list[Heatmap]) -> BulkWriteResult:
         with __connection as conn:
             operations = [heatmap.update_one() for heatmap in __heatmaps]
-            result = conn.get_collection(HEATMAP_COLLECTION).bulk_write(operations)
+            result = conn.get_collection(Heatmap.COLLECTION).bulk_write(operations)
         return result
 
 
@@ -90,3 +89,4 @@ dag_obj = compile_heatmaps_dag()
 
 if __name__ == '__main__':
     dag_obj.test()
+    # compile_heatmaps_dag()

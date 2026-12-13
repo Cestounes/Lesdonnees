@@ -5,7 +5,6 @@ from uuid import UUID
 from pymongo.typings import _DocumentType
 from utils.mongo_connection import MongoConnection
 
-PLAYSESSION_COLLECTION = "playSessionMetrics"
 
 class PlaySession:
     _id: UUID
@@ -17,6 +16,8 @@ class PlaySession:
     start_action: str
     end_action: str
     timestamp: datetime
+
+    COLLECTION = "playSessionMetrics"
 
     def __init__(
             self, _id: UUID, track_id: UUID, track_path: Path, user_id: UUID, start_ms: int,
@@ -34,7 +35,7 @@ class PlaySession:
 
     @classmethod
     def from_mongo(cls, __mongo_connection: MongoConnection, __id: UUID) -> Self:
-        mongodoc = __mongo_connection.get_collection(PLAYSESSION_COLLECTION).find_one({"_id": __id})
+        mongodoc = __mongo_connection.get_collection(cls.COLLECTION).find_one({"_id": __id})
         return cls.from_mongo_document(mongodoc)
 
     @classmethod
