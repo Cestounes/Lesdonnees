@@ -25,6 +25,7 @@ class MongoConnection:
         quoted_username = quote_plus(self.username)
         quoted_password = quote_plus(self.password)
         full_host = f"mongodb://{quoted_username}:{quoted_password}@{self.domain}:{self.port}/?authSource={self.auth_source}"
+        # print(full_host)
         self.client = MongoClient(full_host, uuidRepresentation="standard")
         return self
 

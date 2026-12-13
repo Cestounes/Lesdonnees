@@ -42,7 +42,7 @@ class PlaySession:
         return cls(
             _id=__mongodoc["_id"],
             track_id=__mongodoc["trackId"],
-            track_path=__mongodoc["trackPath"],
+            track_path=Path(__mongodoc["trackPath"]),
             user_id=__mongodoc["userId"],
             start_ms=__mongodoc["startMs"],
             end_ms=__mongodoc["endMs"],
