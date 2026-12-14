@@ -1,7 +1,6 @@
 from uuid import UUID
 from pymongo import UpdateOne
 
-HEATMAP_COLLECTION = "trackHeatmaps"
 
 class Heatmap:
     _id: UUID # is the track_id
@@ -11,6 +10,7 @@ class Heatmap:
     play_ratio: float # times the whole track got played
 
     NUMBER_OF_MEASUREMENTS = 64
+    COLLECTION = "trackHeatmaps"
 
     def __init__(self, _id: UUID, track_length: int, values: list[int], play_time: int, play_ratio: float):
         self._id = _id
