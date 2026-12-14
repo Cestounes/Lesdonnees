@@ -1,13 +1,13 @@
 
 import json
 
-import pendulum
+import datetime
 
 from airflow.sdk import dag, task
 
 @dag(
     schedule=None,
-    start_date=pendulum.datetime(2025, 1, 1, tz="UTC"),
+    start_date=datetime.datetime(2025, 1, 1),
     catchup=False,
     tags=["example"],
 )
@@ -57,4 +57,4 @@ def tutorial_taskflow_api():
     order_data = extract()
     order_summary = transform(order_data)
     load(order_summary["total_order_value"])
-tutorial_taskflow_api()
+# tutorial_taskflow_api()

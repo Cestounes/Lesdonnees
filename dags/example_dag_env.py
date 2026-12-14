@@ -20,4 +20,4 @@ def dag_print_env():
         print(envloader.MONGO_PORT)
         print(envloader.MUSIC_ROOT)
     print_all_env()
-dag_print_env()
+# dag_print_env()

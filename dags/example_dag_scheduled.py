@@ -16,4 +16,4 @@ def dag_every_5_seconds():
     
     print_hello()
 
-dag = dag_every_5_seconds()
+# dag = dag_every_5_seconds()
