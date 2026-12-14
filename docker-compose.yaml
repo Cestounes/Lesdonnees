@@ -51,7 +51,7 @@ x-airflow-common:
   # and uncomment the "build" line below, Then run `docker-compose build` to build the images.
   image: lesdonnees-airflow:latest
   build: 
-    context:
+    context: .
     target: base
   env_file:
     - ${ENV_FILE_PATH:-.env}

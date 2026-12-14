@@ -12,3 +12,5 @@ MONGO_DB=os.getenv("MONGO_DB","lestounes")
 MONGO_AUTHSOURCE=os.getenv("MONGO_AUTHSOURCE","admin")
 #Music Library
 MUSIC_ROOT=os.getenv("MUSIC_ROOT","./music")
+#Heatmap settings
+HEATMAP_NUMBER_OF_MEASUREMENTS=int(os.getenv("HEATMAP_NUMBER_OF_MEASUREMENTS",64))

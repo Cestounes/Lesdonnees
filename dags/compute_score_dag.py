@@ -1,113 +1,151 @@
 from datetime import datetime
 from uuid import UUID
+from pymongo import UpdateOne
+from utils import collections
 from airflow.sdk import dag, task
-from pymongo.results import BulkWriteResult
-from common_tasks import get_mongo_connection, get_all_tracks, get_all_play_sessions
-from utils.artist_score import ArtistScore
-from utils.genre_score import GenreScore
+from common import get_mongo_connection, get_all_tracks, get_all_play_sessions
+from utils.lookup_table import lookup_score
 from utils.mongo_connection import MongoConnection
-from utils.play_session import PlaySession
-from utils.score import Score
-from utils.track import Track
-from utils.track_score import TrackScore
-
 
 # TODO: schedule the dag
 @dag(
-    dag_id="compute_score_dag",
+    dag_id="Scores",
     schedule="0 3 * * *",  # Runs daily at 3:00 AM UTC
     start_date=datetime(2026, 1, 1),
     catchup=False,
+    tags=["score", "mongo", "lesdonnees"],
 )
 def compute_score_dag():
-    @task
-    def compute_score(__tracks: dict[UUID, Track], __play_sessions: dict[UUID, PlaySession]) -> list[Score]:
-        _scores: list[Score] = []
-        for play_session_id in __play_sessions:
-            play_session = __play_sessions[play_session_id]
+    def compute_score(__tracks: dict[UUID, dict], __play_sessions: list[dict]) -> list[dict]:
+        _scores: list[dict] = []
+        for play_session in __play_sessions:
             try:
-                track = __tracks[play_session.track_id]
+                track = __tracks[play_session["trackId"]]
             except KeyError:
                 # print("Track not found")
                 continue
             try:
-                score = Score.compute(play_session, track)
+                score = {
+                    "_id": play_session["_id"],
+                    "userId": play_session["userId"],
+                    "trackId": play_session["trackId"],
+                    "artists": track["artists"],
+                    "album": track["album"],
+                    "genres": track["genres"],
+                    "score": lookup_score(play_session, track["length"])
+                }
             except Exception as e:
                 continue
             _scores.append(score)
         return _scores
 
-    @task
-    def save_scores(__connection: MongoConnection, __scores: list[Score]) -> BulkWriteResult:
-        with __connection as conn:
-            operations = [score.update_one() for score in __scores]
-            result = conn.get_collection(Score.COLLECTION).bulk_write(operations)
-        return result
+    def save_scores(__connection: MongoConnection, __scores: list[dict]) -> bool:
+        operations = [UpdateOne({"_id": score["_id"]}, {"$set": score}, upsert=True) for score in __scores]
+        bulk_write_result = __connection.get_collection(collections.SCORE).bulk_write(operations)
+        return bulk_write_result.acknowledged
 
-    @task
-    def compute_track_score(__scores: list[Score]) -> list[TrackScore]:
-        _track_scores: dict[tuple[UUID, UUID], TrackScore] = {}
+    def get_scores(__connection: MongoConnection) -> list[dict]:
+        return list(__connection.get_collection(collections.SCORE).find({}))
+
+    def compute_track_score(__scores: list[dict]) -> list[dict]:
+        _track_scores: dict[tuple[UUID, UUID], dict] = {}
         for score in __scores:
-            track_score = _track_scores.get((score.user_id, score.track_id))
+            track_score = _track_scores.get((score["userId"], score["trackId"]))
             if track_score is None:
-                track_score = TrackScore(score.user_id, score.track_id)
-            track_score.score += score.score
-            _track_scores[(score.user_id, score.track_id)] = track_score
+                track_score = {
+                    "userId": score["userId"],
+                    "trackId": score["trackId"],
+                    "score": 0
+                }
+            track_score["score"] += score["score"]
+            _track_scores[(score["userId"], score["trackId"])] = track_score
         return list(_track_scores.values())
 
-    @task
-    def compute_artist_score(__scores: list[Score]) -> list[ArtistScore]:
-        _artist_scores: dict[tuple[UUID, str], ArtistScore] = {}
+    def compute_artist_score(__scores: list[dict]) -> list[dict]:
+        _artist_scores: dict[tuple[str, str], dict] = {}
         for score in __scores:
-            for artist in score.artists:
-                artist_score = _artist_scores.get((score.user_id, artist))
+            for artist in score["artists"]:
+                artist_score = _artist_scores.get((score["userId"], artist))
                 if artist_score is None:
-                    artist_score = ArtistScore(score.user_id, artist)
-                artist_score.score += score.score
-                _artist_scores[(score.user_id, artist)] = artist_score
+                    artist_score = {
+                        "userId": score["userId"],
+                        "artist": artist,
+                        "score": 0
+                    }
+                artist_score["score"] += score["score"]
+                _artist_scores[(score["userId"], artist)] = artist_score
         return list(_artist_scores.values())
 
-    @task
-    def compute_genre_score(__scores: list[Score]) -> list[GenreScore]:
-        _genre_scores: dict[tuple[UUID, str], GenreScore] = {}
+    def compute_genre_score(__scores: list[dict]) -> list[dict]:
+        _genre_scores: dict[tuple[str, str], dict] = {}
         for score in __scores:
-            for genre in score.genres:
-                genre_score = _genre_scores.get((score.user_id, genre))
+            for genre in score["genres"]:
+                genre_score = _genre_scores.get((score["userId"], genre))
                 if genre_score is None:
-                    genre_score = GenreScore(score.user_id, genre)
-                genre_score.score += score.score
-                _genre_scores[(score.user_id, genre)] = genre_score
+                    genre_score = {
+                        "userId": score["userId"],
+                        "genre": genre,
+                        "score": 0
+                    }
+                genre_score["score"] += score["score"]
+                _genre_scores[(score["userId"], genre)] = genre_score
         return list(_genre_scores.values())
 
-    @task
-    def replace_track_score(__connection: MongoConnection, __track_scores: list[TrackScore]):
-        with __connection as conn:
-            conn.get_collection(TrackScore.COLLECTION).delete_many({})
-            data = [ts.to_mongo() for ts in __track_scores]
-            conn.get_collection(TrackScore.COLLECTION).insert_many(data)
+    def replace_track_score(__connection: MongoConnection, __track_scores: list[dict]):
+        __connection.get_collection(collections.TRACK_SCORE).delete_many({})
+        data = [ts for ts in __track_scores]
+        __connection.get_collection(collections.TRACK_SCORE).insert_many(data)
+
+    def replace_artist_score(__connection: MongoConnection, __artist_scores: list[dict]):
+        __connection.get_collection(collections.ARTIST_SCORE).delete_many({})
+        data = [ts for ts in __artist_scores]
+        __connection.get_collection(collections.ARTIST_SCORE).insert_many(data)
+
+    def replace_genre_score(__connection: MongoConnection, __genre_scores: list[dict]):
+        __connection.get_collection(collections.GENRE_SCORE).delete_many({})
+        data = [ts for ts in __genre_scores]
+        __connection.get_collection(collections.GENRE_SCORE).insert_many(data)
 
     @task
-    def replace_artist_score(__connection: MongoConnection, __artist_scores: list[ArtistScore]):
-        with __connection as conn:
-            conn.get_collection(ArtistScore.COLLECTION).delete_many({})
-            data = [ts.to_mongo() for ts in __artist_scores]
-            conn.get_collection(ArtistScore.COLLECTION).insert_many(data)
+    def compute_and_save_scores() -> bool:
+        connection = get_mongo_connection()
+        with connection:
+            tracks = get_all_tracks(connection)
+            play_sessions = get_all_play_sessions(connection)
+            scores = compute_score(tracks, play_sessions)
+            return save_scores(connection, scores)
 
     @task
-    def replace_genre_score(__connection: MongoConnection, __genre_scores: list[GenreScore]):
-        with __connection as conn:
-            conn.get_collection(GenreScore.COLLECTION).delete_many({})
-            data = [ts.to_mongo() for ts in __genre_scores]
-            conn.get_collection(GenreScore.COLLECTION).insert_many(data)
+    def compute_and_save_track_scores(saved: bool):
+        if not saved:
+            raise Exception("No new scores saved")
+        connection = get_mongo_connection()
+        with connection:
+            scores = get_scores(connection)
+            replace_track_score(connection, compute_track_score(scores))
 
-    connection = get_mongo_connection()
-    tracks = get_all_tracks(connection)
-    play_sessions = get_all_play_sessions(connection)
-    scores = compute_score(tracks, play_sessions)
-    save_scores(connection, scores)
-    replace_track_score(connection, compute_track_score(scores))
-    replace_artist_score(connection, compute_artist_score(scores))
-    replace_genre_score(connection, compute_genre_score(scores))
+    @task
+    def compute_and_save_artist_scores(saved: bool):
+        if not saved:
+            raise Exception("No new scores saved")
+        connection = get_mongo_connection()
+        with connection:
+            scores = get_scores(connection)
+            replace_artist_score(connection, compute_artist_score(scores))
+
+    @task
+    def compute_and_save_genre_scores(saved: bool):
+        if not saved:
+            raise Exception("No new scores saved")
+        connection = get_mongo_connection()
+        with connection:
+            scores = get_scores(connection)
+            replace_genre_score(connection, compute_genre_score(scores))
+
+    ackn = compute_and_save_scores()
+    compute_and_save_track_scores(ackn)
+    compute_and_save_artist_scores(ackn)
+    compute_and_save_genre_scores(ackn)
 
 dag_obj = compute_score_dag()
 

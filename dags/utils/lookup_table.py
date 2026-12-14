@@ -1,5 +1,3 @@
-from utils.play_session import PlaySession
-
 PLAYBACK_CLASS_DEFAULT = 0
 PLAYBACK_CLASS_INTRO = 1
 PLAYBACK_CLASS_EARLY = 2
@@ -84,15 +82,9 @@ def playback_class_index(start_ms: int, end_ms: int, length: int) -> int:
     elif end_ratio < 0.7 : return PLAYBACK_CLASS_EARLY
     else : return PLAYBACK_CLASS_DEFAULT
 
-def lookup_score(__play_session: PlaySession, length: int) -> int:
-    start_index = action_index(__play_session.start_action)
-    end_index = action_index(__play_session.end_action)
-    class_index = playback_class_index(__play_session.start_ms, __play_session.end_ms, length)
+def lookup_score(__play_session: dict, length: int) -> int:
+    start_index = action_index(__play_session["startAction"])
+    end_index = action_index(__play_session["stopAction"])
+    class_index = playback_class_index(__play_session["startMs"], __play_session["endMs"], length)
     # print(start_index, end_index, class_index)
     return PLAYSESSION_LOOKUP_TABLE[class_index][start_index][end_index]
-
-
-if __name__ == "__main__":
-    mock_session = PlaySession(None, None, None, None, 0, 60_000, "FOLLOW", "STOP", None)
-    print(lookup_score(mock_session, 130_000))
-    # should print -2

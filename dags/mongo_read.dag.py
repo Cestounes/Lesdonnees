@@ -1,13 +1,13 @@
 import os
 
-import pendulum
+import datetime
 from airflow.sdk import dag, task
 
 
 @dag(
     dag_id="mongo_read_test",
     schedule=None,
-    start_date=pendulum.datetime(2025, 1, 1, tz="UTC"),
+    start_date=datetime.datetime(2025, 1, 1),
     catchup=False,
     tags=["mongo"],
 )
@@ -52,4 +52,4 @@ def mongo_read_test():
     read_sample(list_collections())
 
 
-mongo_read_test()
+# mongo_read_test()

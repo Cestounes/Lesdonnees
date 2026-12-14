@@ -9,11 +9,11 @@ httpx>=0.27
 python-dotenv>=1.0
 
 # for song managements (all latest!)
-transformers
-torch
-librosa
-soundfile
+# transformers
+# torch
+# librosa
+# soundfile
 apache-airflow
-yt-dlp
+# yt-dlp
 pytaglib
 pymongo

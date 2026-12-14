@@ -1,0 +1,8 @@
+HEATMAP = "trackHeatmaps"
+SCORE = "scores"
+ARTIST_SCORE = "artistScores"
+GENRE_SCORE = "genreScores"
+TRACK_SCORE = "trackScores"
+TRACK = "tracks"
+PLAY_SESSION = "playSessionMetrics"
+USER = "user"
