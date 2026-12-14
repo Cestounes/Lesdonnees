@@ -1,3 +1,4 @@
+from datetime import datetime
 from uuid import UUID
 from airflow.sdk import dag, task
 from pymongo.results import BulkWriteResult
@@ -12,7 +13,12 @@ from utils.track_score import TrackScore
 
 
 # TODO: schedule the dag
-@dag()
+@dag(
+    dag_id="compute_score_dag",
+    schedule="0 3 * * *",  # Runs daily at 3:00 AM UTC
+    start_date=datetime(2026, 1, 1),
+    catchup=False,
+)
 def compute_score_dag():
     @task
     def compute_score(__tracks: dict[UUID, Track], __play_sessions: dict[UUID, PlaySession]) -> list[Score]:

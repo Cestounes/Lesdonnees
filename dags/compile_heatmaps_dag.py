@@ -1,3 +1,4 @@
+from datetime import datetime
 from math import ceil, floor
 from uuid import UUID
 from airflow.sdk import dag, task
@@ -10,7 +11,12 @@ from utils.track import Track
 
 
 # TODO: schedule the dag
-@dag()
+@dag(
+    dag_id="compile_heatmaps_dag",
+    start_date=datetime(2026, 1, 1),
+    schedule="*/15 * * * *",
+    catchup=False
+)
 def compile_heatmaps_dag():
     @task
     def gather_all_play_sessions_by_track_id(__connection: MongoConnection) -> dict[UUID, tuple[PlaySession]]:
