@@ -12,7 +12,7 @@ from utils.mongo_connection import MongoConnection
 @dag(
     dag_id="Heatmaps",
     start_date=datetime(2026, 1, 1),
-    schedule="*/15 * * * *",
+    schedule="*/10 * * * *",
     catchup=False,
     tags=["heatmap", "mongo", "lesdonnees"],
 )

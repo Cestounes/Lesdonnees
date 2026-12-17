@@ -10,7 +10,7 @@ from utils.mongo_connection import MongoConnection
 # TODO: schedule the dag
 @dag(
     dag_id="Scores",
-    schedule="0 3 * * *",  # Runs daily at 3:00 AM UTC
+    schedule="/10 * * * *",  # Runs daily at 3:00 AM UTC
     start_date=datetime(2026, 1, 1),
     catchup=False,
     tags=["score", "mongo", "lesdonnees"],
